@@ -3,28 +3,293 @@
 @tailwind utilities;
 
 :root {
-  --light: #ffffff;
-  --dark: #202020;
-  --twitter: #5daadf;
+  color-scheme: light dark;
+  --text: #15181b;
+  --background: #dbe0e4;
+  --accent: #9c3a12;
+  --dial: 64px;
+  // Tall enough that a 3:2 photo never loses the feet or the hands.
+  --stage: max(34svh, min(66.7vw, 50svh));
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.theme-light {
-  --text: #202020;
-  --textSecondary: #5e5e5e;
-  --background: #ffffff;
-  --accent: rgba(255, 138, 76, 1);
-}
-
-.theme-dark {
-  --text: #ffffff;
-  --textSecondary: #bdbdbc;
-  --background: #202020;
-  --accent: rgba(255, 138, 76, 1);
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #dbe0e4;
+    --background: #15181b;
+    --accent: #f08a55;
+  }
 }
 
 body {
-  background-color: theme("colors.themeBg");
-  color: theme("colors.themeText");
-  -webkit-font-smoothing: antialiased;
-  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+  background-color: var(--background);
+  color: var(--text);
+  @apply font-serif antialiased;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--background);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
+
+  &:hover {
+    color: var(--accent);
+  }
+}
+
+/* The text. Headings and paragraphs run on as one sentence. */
+.copy {
+  padding: 22px 18px calc(var(--dial) + 40px);
+  font-size: 23px;
+  line-height: 1.32;
+  letter-spacing: -0.012em;
+  // useHeldPosition does this job, and the two would correct each other.
+  overflow-anchor: none;
+
+  > section {
+    margin-bottom: 0.62em;
+    // Phones: a linked section stops below the picture.
+    scroll-margin-top: calc(var(--stage) + 16px);
+
+    > h1,
+    > h2,
+    > p {
+      display: inline;
+      text-wrap: pretty;
+    }
+  }
+
+  h1 {
+    font-weight: 650;
+  }
+
+  h2,
+  cite {
+    font-style: italic;
+  }
+}
+
+.word {
+  cursor: pointer;
+  color: var(--accent);
+  box-shadow: inset 0 -0.09em var(--accent);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+
+  &[aria-expanded="true"] {
+    color: inherit;
+    box-shadow: inset 0 -1px color-mix(in srgb, currentColor 40%, transparent);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--accent);
+      color: var(--background);
+    }
+
+    &[aria-expanded="true"]:hover {
+      background: none;
+      color: var(--accent);
+    }
+  }
+}
+
+.fold {
+  display: none;
+}
+
+.fold-open {
+  display: inline;
+  animation: unfold 0.9s var(--ease);
+}
+
+.fold-block.fold-open {
+  display: block;
+  margin: 0.5em 0 0.9em;
+}
+
+@keyframes unfold {
+  from {
+    color: var(--accent);
+  }
+}
+
+/* The picture: above the text on a phone, beside it on anything wider. */
+.stage {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  height: var(--stage);
+  overflow: hidden;
+  background: #202020;
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+
+    &[data-state="under"] {
+      opacity: 1;
+    }
+
+    &[data-state="on"] {
+      z-index: 1;
+      opacity: 1;
+      transition: opacity 0.35s ease-out;
+    }
+  }
+
+  figcaption {
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    bottom: 0;
+    padding: 3px 10px 4px;
+    font-size: 14px;
+    background: var(--background);
+  }
+}
+
+.dial {
+  position: fixed;
+  z-index: 2;
+  inset: auto 0 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  font-size: 18px;
+  background: var(--text);
+  color: var(--background);
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: var(--dial);
+    padding: 0 18px;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    appearance: none;
+    background: none;
+    cursor: ew-resize;
+
+    &:focus-visible {
+      outline-color: var(--background);
+    }
+
+    &::-webkit-slider-runnable-track {
+      height: 2px;
+      background: var(--background);
+    }
+
+    &::-moz-range-track {
+      height: 2px;
+      background: var(--background);
+    }
+
+    &::-webkit-slider-thumb {
+      appearance: none;
+      width: 46px;
+      height: 28px;
+      margin-top: -13px;
+      border: 0;
+      border-radius: 0;
+      background: #e2703a;
+    }
+
+    &::-moz-range-thumb {
+      width: 46px;
+      height: 28px;
+      border: 0;
+      border-radius: 0;
+      background: #e2703a;
+    }
+  }
+}
+
+@media (min-width: 720px) and (orientation: landscape) {
+  .stage {
+    position: fixed;
+    inset: 0 0 var(--dial) auto;
+    width: 42vw;
+    height: auto;
+  }
+
+  .copy {
+    width: 58vw;
+    padding: 26px 32px calc(var(--dial) + 32px);
+    font-size: clamp(19px, min(2.35vw, 3.7vh), 56px);
+    line-height: 1.3;
+
+    > section {
+      scroll-margin-top: 26px;
+    }
+  }
+
+  .dial label {
+    padding: 0 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold-open {
+    animation: none;
+  }
+
+  .stage img[data-state="on"] {
+    transition: none;
+  }
+}
+
+/* Without scripts, or on paper, nothing can be opened, so everything is. */
+@mixin all-open {
+  .fold {
+    display: inline;
+  }
+
+  .fold-block {
+    display: block;
+  }
+
+  .word {
+    color: inherit;
+    box-shadow: none;
+    cursor: auto;
+  }
+
+  .dial,
+  .copy button {
+    display: none;
+  }
+}
+
+@media (scripting: none) {
+  @include all-open;
+}
+
+@media print {
+  @include all-open;
+
+  .stage {
+    display: none;
+  }
+
+  .copy {
+    width: auto;
+    font-size: 14pt;
+  }
 }

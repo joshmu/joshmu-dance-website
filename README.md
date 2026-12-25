@@ -4,15 +4,10 @@ Feel free to get in touch or fly me some feedback.
 
 ## Tech Stack
 
-- [Next.js](https://nextjs.org/) 15 (App Router, Turbopack)
+- [Next.js](https://nextjs.org/) 16 (App Router, Turbopack)
 - [React](https://react.dev/) 19
-- [TypeScript](https://www.typescriptlang.org/) 5.8
+- [TypeScript](https://www.typescriptlang.org/) 6
 - [Tailwind CSS](https://tailwindcss.com/)
-- [Framer Motion](https://www.framer.com/motion/)
-- [react-intersection-observer](https://github.com/thebuilder/react-intersection-observer)
-- [react-icons](https://github.com/react-icons/react-icons)
-- [react-device-detect](https://github.com/duskload/react-device-detect)
-- [react-ga](https://github.com/react-ga/react-ga)
 
 ## Development
 
