@@ -1,22 +1,10 @@
-"use client";
-
-import About from "@/components/About/About";
-import Companies from "@/components/Companies/Companies";
-import Contact from "@/components/Contact/Contact";
-import Critics from "@/components/Critics/Critics";
-import Hero from "@/components/Hero/Hero";
-import News from "@/components/News/News";
-import { LayoutWrapper } from "./layout-wrapper";
+import { Footer } from "@/components/Footer/Footer";
+import { Unfold } from "@/components/Unfold/Unfold";
 
 export default function Home() {
   return (
-    <LayoutWrapper>
-      <Hero />
-      <About />
-      <Companies />
-      <News />
-      <Critics />
-      <Contact />
-    </LayoutWrapper>
+    <Unfold>
+      <Footer />
+    </Unfold>
   );
 }

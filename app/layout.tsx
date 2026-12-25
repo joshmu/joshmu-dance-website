@@ -1,6 +1,12 @@
 import type { Metadata, Viewport } from "next";
+import { Brygada_1918 } from "next/font/google";
 import "./globals.scss";
-import { Providers } from "./providers";
+
+const brygada = Brygada_1918({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  variable: "--font-brygada",
+});
 
 const metaData = {
   title: "Josh Mu - Official Dance Website",
@@ -47,15 +53,16 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#dbe0e4" },
+    { media: "(prefers-color-scheme: dark)", color: "#15181b" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" itemScope itemType="http://schema.org/WebPage">
-      <body>
-        <Providers>{children}</Providers>
-      </body>
+    <html lang="en" className={brygada.variable} itemScope itemType="http://schema.org/WebPage">
+      <body>{children}</body>
     </html>
   );
 }

@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is Josh Mu's dance portfolio website built with Next.js (App Router), TypeScript, and Tailwind CSS. It's a single-page application with smooth scrolling between sections, animations and a contact email link.
+This is Josh Mu's dance portfolio website built with Next.js (App Router), TypeScript, and Tailwind CSS. It's one page of text that unfolds: visitors press words to open more of a sentence, or drag a slider to make the whole text longer or shorter, while one large picture changes to match.
 
-Domain terms (Section, Contact, Banner, Critic review, Company) are defined in `CONTEXT.md`.
+Domain terms (Fold, Dial, Stage, Contact, Critic review, Company) are defined in `CONTEXT.md`.
 
 ## Development Commands
 
@@ -43,49 +43,50 @@ pnpm run test:run         # Single run
 ### Routing Pattern
 
 - Uses Next.js App Router (migrated from Pages Router)
-- Single-page application with section-based navigation
+- One route, statically rendered. All text is in the HTML, so it reads in full without JavaScript and in print
 
 ### Component Organization
 
 ```text
-src/components/
-├── shared/          # Reusable building blocks (Banner, Slider, FixedBackground, Overlay, LineAccent, ux/ Reveal and Compressor)
-├── Hero/           # Landing section with theme toggle
-├── About/          # About section
-├── Contact/        # Contact Section with a mailto link
-└── ...            # Other section components
+src/
+├── content/
+│   ├── copy.ts        # All text, as sentences made of Folds. Edit this to change the copy
+│   └── pictures.ts    # Pictures, with alt text, focal point and credit
+└── components/
+    ├── Unfold/        # The page: which Folds are open, the Dial, holding the pressed word still
+    ├── Stage/         # The large picture
+    ├── Film/          # ZERO, which loads Vimeo only on play
+    └── Footer/
 ```
+
+### Changing the copy
+
+- Edit `src/content/copy.ts`. `copy.test.ts` holds the full wording and the shut wording; update those with it
+- The tests check every combination of open and shut for broken joins, but not grammar. Read each new Fold both ways
+- A Fold's `word` is its identity, so it has to be unique
+
+### Pictures
+
+- `public/assets/*.jpg` are the originals. The page uses the smaller copies in `public/assets/web/`
+- `web/forearm_pg.webp` is cropped so its room lines up with `web/falling_pg.webp`. Keep their framing identical
 
 ### Path Aliases
 
 TypeScript path aliases are configured for clean imports:
 
 - `@/components/*` → `src/components/*`
-- `@/shared/*` → `src/components/shared/*`
-- `@/context/*` → `src/context/*`
-- `@/hooks/*` → `src/hooks/*`
-- `@/services/*` → `src/services/*`
+- `@/content/*` → `src/content/*`
 
 ### Styling Architecture
 
 1. **Tailwind CSS** for utility classes
-2. **SCSS** for global styles (`app/globals.scss`)
-3. **CSS Variables** for theming:
-   - `--text`, `--background`, `--primary`, `--secondary`, `--accent`
-   - Theme toggle functionality in Hero component
+2. **SCSS** for what utilities can't do: Folds, the Stage, the Dial, print and no-script (`app/globals.scss`)
+3. **CSS Variables** for theming: `--text`, `--background`, `--accent`. Light and dark follow the visitor's system setting
 
 ### State Management
 
-- React Context API for global state
-- Section navigation (`SectionProvider`, `useSectionAnchor`, `useCurrentSection`, `scrollToSection`) in `src/context/sectionNavigation.tsx`
-- `ThemeContext` in `/src/context/`
+- `Unfold` holds one list of open words; `openFolds.ts` has the pure functions that change it
 - No external state management libraries
-
-### Key Dependencies
-
-- **framer-motion**: Page transitions and animations
-- **react-intersection-observer**: Viewport detection (which Section is current)
-- **react-ga**: Google Analytics tracking
 
 ## Environment Variables
 
@@ -142,7 +143,7 @@ markdownlint-cli2 with config in `.markdownlint-cli2.jsonc`. Disabled rules: MD0
 
 ## Known Issues & Notes
 
-- Tests use Vitest with React Testing Library in jsdom. Shared stubs (IntersectionObserver, scrollIntoView, matchMedia, framer-motion skipAnimations) live in `vitest.setup.ts`; call `triggerIntersection(target, isIntersecting)` from `src/test/intersectionObserver.ts` to fire an intersection in a test
+- Tests use Vitest with React Testing Library in jsdom, which has no layout: check scrolling and wrapping in a browser
 - The project uses pnpm (migrated from npm)
 - Next.js 16 with App Router
 - Turbopack enabled for faster development builds
@@ -150,8 +151,5 @@ markdownlint-cli2 with config in `.markdownlint-cli2.jsonc`. Disabled rules: MD0
 ## Development Patterns
 
 - Components are organized by feature with each component in its own folder
-- Fixed background images handled by dedicated components
-- Responsive design with mobile menu support
-- SEO optimization with comprehensive meta tags in Layout component
-- Sections own their anchor via `useSectionAnchor(id)`; navigation scrolls with `scrollToSection(id)`
-- Responsive layout switches (desktop nav vs menu button) use Tailwind breakpoint classes, not JS media queries
+- Responsive layout uses CSS media queries, not JS
+- Metadata lives in `app/layout.tsx`
