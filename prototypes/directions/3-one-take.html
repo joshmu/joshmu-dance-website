@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>One take</title>
+<style>
+@font-face { font-family: Familjen; src: url(fonts/familjen.woff2) format("woff2"); font-weight: 400 700; }
+:root { --bar: 84px; --rust: #d9692f; --bone: #e9e6df; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #0b0b0b; color: var(--bone); font: 400 16px/1.5 Familjen, sans-serif; }
+::selection { background: var(--rust); color: #000; }
+a { color: inherit; text-underline-offset: 0.2em; }
+a:hover { color: var(--rust); }
+:focus-visible { outline: 2px solid var(--rust); outline-offset: 3px; }
+canvas { position: fixed; left: 0; top: 0; touch-action: pan-y; cursor: ew-resize; }
+#shade { position: fixed; left: 0; right: 0; bottom: var(--bar); height: 46%; pointer-events: none; background: linear-gradient(transparent, rgba(11,11,11,.88)); }
+.cap { position: fixed; left: 24px; right: 24px; bottom: calc(var(--bar) + 26px); display: grid; justify-items: center; text-align: center; pointer-events: none; }
+.cap p { grid-area: 1/1; align-self: end; max-width: 34em; font-size: clamp(19px, 2vw, 30px); line-height: 1.28; text-wrap: balance; opacity: 0; }
+.cap p.on { opacity: 1; }
+.cap small { display: block; font-size: 0.68em; margin-top: 0.4em; color: #c9c4b8; }
+#title { position: fixed; left: 24px; bottom: calc(var(--bar) + 20px); pointer-events: none; }
+#title h1 { font-weight: 700; font-size: min(21vw, 40vh); line-height: 0.8; letter-spacing: -0.04em; }
+#title p { font-size: clamp(17px, 1.7vw, 24px); margin: 1.9em 0 0 0.3em; }
+#zero, #end { position: fixed; opacity: 0; visibility: hidden; }
+#zero { right: 32px; top: 32px; width: min(38vw, 560px); }
+.film { aspect-ratio: 16/9; background: #000; margin-bottom: 6px; }
+.film iframe, .play { width: 100%; height: 100%; border: 0; display: block; }
+.play { background: #000 center / cover; cursor: pointer; display: grid; place-items: end start; }
+.play span { background: var(--rust); color: #0b0b0b; font: 700 17px/1 Familjen; padding: 11px 14px; }
+#credits { position: fixed; inset: 0 0 var(--bar); overflow: hidden; visibility: hidden; text-align: center; mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); }
+#credits > div { position: absolute; left: 20px; right: 20px; top: 100%; }
+#credits h2 { font-size: clamp(18px, 1.7vw, 24px); font-weight: 400; color: #c9c4b8; margin-bottom: 26px; }
+#credits ul { list-style: none; padding: 0; font-weight: 700; font-size: clamp(26px, 3.6vw, 54px); line-height: 1.22; letter-spacing: -0.02em; }
+#credits a { text-decoration: none; }
+#end { inset: 0 0 var(--bar); display: grid; place-content: center; text-align: center; padding: 20px; gap: 12px; }
+#end h2 { font-weight: 400; font-size: clamp(20px, 2vw, 30px); }
+#end .mail { font-weight: 700; font-size: min(9.4vw, 104px); letter-spacing: -0.04em; line-height: 1; text-decoration: none; }
+#end .social { display: flex; gap: 22px; justify-content: center; margin-top: 14px; }
+#bar { position: fixed; left: 0; right: 0; bottom: 0; height: var(--bar); background: #0b0b0b; display: flex; align-items: center; gap: 18px; padding: 0 24px; }
+#bar > button { all: unset; cursor: pointer; font-weight: 700; line-height: 44px; padding: 0 16px; background: var(--bone); color: #0b0b0b; min-width: 76px; text-align: center; box-sizing: border-box; }
+#bar > button.quiet { background: none; color: var(--bone); padding: 0 4px; font-weight: 400; text-decoration: underline; text-underline-offset: 0.25em; }
+#bar > button:focus-visible { outline: 2px solid var(--rust); outline-offset: 2px; }
+#line { position: relative; flex: 1; height: 100%; }
+#line input { position: absolute; inset: 0 0 30px; width: 100%; height: 44px; top: 4px; margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: ew-resize; }
+#line input::-webkit-slider-runnable-track { height: 4px; background: linear-gradient(90deg, var(--rust) calc(var(--p) * 1%), #4a4742 0); }
+#line input::-moz-range-track { height: 4px; background: linear-gradient(90deg, var(--rust) calc(var(--p) * 1%), #4a4742 0); }
+#line input::-webkit-slider-thumb { -webkit-appearance: none; width: 6px; height: 28px; margin-top: -12px; background: var(--bone); border: 0; }
+#line input::-moz-range-thumb { width: 6px; height: 28px; background: var(--bone); border: 0; border-radius: 0; }
+#line button { all: unset; cursor: pointer; position: absolute; bottom: 8px; font-size: 14px; line-height: 28px; color: #c9c4b8; }
+#line button:hover, #line button[aria-current="true"] { color: #fff; }
+#line button:focus-visible { outline: 2px solid var(--rust); }
+dialog { margin: 0 0 0 auto; height: 100%; max-height: none; width: min(100%, 620px); border: 0; background: var(--bone); color: #17150f; padding: 28px; }
+dialog::backdrop { background: rgba(0,0,0,.6); }
+dialog h2 { font-size: 26px; line-height: 1.1; margin: 1.5em 0 0.5em; }
+dialog p + p { margin-top: 0.7em; }
+dialog ul { padding: 0; list-style: none; }
+dialog li { margin-bottom: 0.5em; }
+dialog form button { font: 700 16px/44px Familjen; padding: 0 16px; border: 0; background: #17150f; color: var(--bone); cursor: pointer; }
+dialog a:hover { color: #9a3f12; }
+@media (max-width: 720px) {
+  :root { --bar: 116px; }
+  #shade { display: none; }
+  .cap { left: 18px; right: 18px; bottom: auto; top: calc((100% - var(--bar)) * 0.66 + 18px); justify-items: start; text-align: left; }
+  .cap p { align-self: start; font-size: 20px; text-wrap: pretty; }
+  #title { left: 14px; bottom: calc(var(--bar) + 16px); }
+  #title h1 { font-size: 27vw; }
+  #title p { margin-top: 1.5em; }
+  #zero { left: 18px; right: 18px; width: auto; top: 18px; }
+  #bar { flex-wrap: wrap; gap: 0 10px; padding: 4px 14px 8px; }
+  #line { order: -1; flex: 1 0 100%; height: 60px; }
+  #line input { top: -6px; }
+  #line button { font-size: 12.5px; bottom: 0; }
+  #line button:first-of-type { display: none; }
+}
+</style>
+</head>
+<body>
+<canvas aria-hidden="true"></canvas><div id="shade"></div>
+<header id="title"><h1>Josh Mu</h1><p></p></header>
+<div id="zero"></div>
+<div class="cap" aria-live="off"></div>
+<section id="credits"><div></div></section>
+<section id="end"></section>
+<div id="bar"><button type="button" id="pp">Play</button><div id="line"><input type="range" min="0" max="1000" value="0" aria-label="Scrub through the piece"></div><button type="button" class="quiet" id="tr">Read it instead</button></div>
+<dialog aria-label="Transcript"></dialog>
+<script src="content.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+// Falling and forearm were shot from one spot, so after registration the room holds still and only he moves.
+const IM = {
+  stand: { src: "img/forearm_aligned.webp", fx: 0.5, fy: 0.6, fit: 1 }, fall: { src: "img/falling_pg.webp", fx: 0.5, fy: 0.6, fit: 1 },
+  face: { src: "img/headshot.webp", fx: 0.5, fy: 0.3, fit: 1 }, zero: { src: "img/zero_group_pg.webp", fx: 0.5, fy: 0.5 },
+  leap: { src: "img/avatar.webp", fx: 0.5, fy: 0.5, fit: 1 }, still: { src: "img/standing_pg.webp", fx: 0.5, fy: 0.55, fit: 1 }, black: {},
+};
+const [a1, a2] = C.bio[0].split(/(?<=\.) /), [b1, b2] = C.bio[1].split(/(?<=\.) /), [d1, d2] = C.bio[3].split(/(?<=\.) /);
+const cues = [
+  ["stand", 4, null, "Home"], ["fall", 6, a1, "About"], ["stand", 5.5, a2], ["face", 5, b1], ["face", 5, b2],
+  ["zero", 5.5, C.bio[2], "ZERO"], ["zero", 6, "Here is a preview of my most recent work."], ["leap", 6.5, d1], ["leap", 5, d2],
+  ...C.reviews.map(([q, w], i) => [["still", "fall", "leap", "still", "stand", "fall", "stand"][i], i ? 3.6 : 5.5, [q, w], i ? null : "Critics"]),
+  ["black", 13, null, "Companies"], ["black", 4, null, "Contact"],
+];
+let sum = 0; const cap = $(".cap"), line = $("#line");
+const cuts = cues.map(([im, len, text, mark]) => {
+  const c = { im, from: sum, to: (sum += len), mark };
+  if (text) { c.p = document.createElement("p"); c.p.innerHTML = Array.isArray(text) ? `${text[0]}<small>${text[1]}</small>` : H.esc(text); cap.append(c.p); }
+  return c;
+});
+const END = sum, find = (m) => cuts.find((c) => c.mark === m);
+for (const c of cuts) if (c.mark) { c.b = document.createElement("button"); c.b.type = "button"; c.b.textContent = c.mark; c.b.onclick = () => glide(c.from + 0.9); line.append(c.b); }
+$("#title p").textContent = C.roles.join(" | ");
+$("#zero").innerHTML = H.film("img/zero_group_pg.webp");
+$("#credits div").innerHTML = `<h2>Some companies I have worked for</h2><ul>${H.companies()}</ul>`;
+$("#end").innerHTML = `<h2>Feel free to contact me. Let's talk!</h2>${H.mail()}<p class="social">${H.social()}</p>`;
+$("dialog").innerHTML = `<form method="dialog"><button>Back to the piece</button></form><h2>A bit about me</h2>${C.bio.map((t) => `<p>${H.esc(t)}</p>`).join("")}<h2>What I did in 2020</h2><p><a href="https://vimeo.com/456437416" target="_blank" rel="noopener">ZERO</a></p><h2>From the critics</h2><ul>${C.reviews.map(([q, w]) => `<li>${q}. ${w}</li>`).join("")}</ul><h2>Some companies I have worked for</h2><ul>${H.companies()}</ul><h2>Feel free to contact me</h2><p>${H.mail()}</p><p>${H.social()}</p>`;
+$("#tr").onclick = () => { playing = false; $("dialog").showModal(); };
+
+const cv = $("canvas"), g = cv.getContext("2d");
+let vw, vh, small, dpr, T = 0, target = null, playing = false, smear = 0, last = 0, lastT = 0;
+for (const k in IM) if (IM[k].src) { const i = new Image(); i.onload = () => { IM[k].el = i; kick(); }; i.src = IM[k].src; }
+function size() {
+  small = innerWidth <= 720; vw = innerWidth; const full = innerHeight - parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bar"));
+  vh = small ? full * 0.66 : full; dpr = Math.min(2, devicePixelRatio);
+  cv.width = vw * dpr; cv.height = vh * dpr; cv.style.width = vw + "px"; cv.style.height = vh + "px";
+  let edge = -9;
+  for (const c of cuts) if (c.b) { const x = (c.from / END) * line.clientWidth, w = c.b.offsetWidth; const max = line.clientWidth - w; c.x = Math.min(x, max); }
+  // keep the marks from colliding on a phone
+  const marks = cuts.filter((c) => c.b && c.b.offsetWidth); let r = line.clientWidth + 8;
+  for (const c of [...marks].reverse()) { c.x = Math.min(c.x, r - c.b.offsetWidth - 8); r = c.x; }
+  for (const c of marks) c.b.style.left = c.x + "px";
+  kick();
+}
+const at = (t) => cuts.find((c) => t < c.to) || cuts[cuts.length - 1];
+function slice(key, x, w, alpha) {
+  const m = IM[key]; g.globalAlpha = alpha;
+  if (!m.el) { g.fillStyle = "#0b0b0b"; g.fillRect(x, 0, w, vh); return; }
+  const iw = m.el.naturalWidth, ih = m.el.naturalHeight, s = m.fit && !small ? vh / ih : Math.max(vw / iw, vh / ih);
+  const ox = (vw - iw * s) * m.fx, oy = (vh - ih * s) * m.fy, sx = (x - ox) / s;
+  if (sx + w / s < 0 || sx > iw) { g.fillStyle = "#0b0b0b"; g.fillRect(x, 0, w, vh); return; }
+  g.fillStyle = "#0b0b0b"; if (sx < 0 || sx + w / s > iw) g.fillRect(x, 0, w, vh);
+  g.drawImage(m.el, sx, -oy / s, w / s, vh / s, x, 0, w + 0.6, vh);
+}
+function draw() {
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // Every column looks at a slightly different moment. Moving faster spreads the moments further apart.
+  const n = Math.max(24, Math.round(vw / 11)), w = vw / n;
+  for (let i = 0; i < n; i++) {
+    const t = Math.max(0, Math.min(END - 0.01, T + (i / (n - 1) - 0.5) * smear)), c = at(t), into = (t - c.from) / 0.22, prev = cuts[cuts.indexOf(c) - 1];
+    if (into < 1 && prev && prev.im !== c.im) { slice(prev.im, i * w, w, 1); slice(c.im, i * w, w, into); } else slice(c.im, i * w, w, 1);
+  }
+  g.globalAlpha = 1;
+}
+const show = (el, o) => { el.style.opacity = o; el.style.visibility = o > 0.02 ? "visible" : "hidden"; };
+function words() {
+  const c = at(T); cuts.forEach((x) => { x.p && x.p.classList.toggle("on", x === c); });
+  show($("#title"), Math.max(0, Math.min(1, (3.9 - T) * 2)));
+  const z = cuts[cuts.indexOf(find("ZERO")) + 1]; show($("#zero"), T > z.from - 0.4 && T < z.to ? Math.min(1, (T - z.from + 0.4) * 2) : 0);
+  const cr = find("Companies"), en = find("Contact"), roll = (T - cr.from) / (cr.to - cr.from), box = $("#credits"), inner = box.firstElementChild;
+  box.style.visibility = roll > 0 && roll < 1 ? "visible" : "hidden";
+  inner.style.transform = `translateY(${-roll * (box.clientHeight + inner.offsetHeight)}px)`;
+  show($("#end"), Math.max(0, Math.min(1, (T - en.from) * 2)));
+  $("#shade").style.opacity = T < en.from - 13 ? 1 : 0;
+  const p = (T / END) * 100, inp = $("#line input"); inp.value = p * 10; inp.style.setProperty("--p", p); inp.setAttribute("aria-valuetext", c.p ? c.p.textContent : c.mark || "");
+  let cur; cuts.forEach((x) => { if (x.b && x.from <= T + 0.01) cur = x; }); cuts.forEach((x) => x.b && x.b.setAttribute("aria-current", x === cur));
+  $("#pp").textContent = playing ? "Pause" : T >= END - 0.1 ? "Replay" : "Play";
+}
+let live = false;
+function kick() { if (!live) { live = true; last = performance.now(); requestAnimationFrame(tick); } }
+function tick(now) {
+  const d = Math.min(0.05, (now - last) / 1000); last = now;
+  if (playing) { T += d; if (T >= END - 0.05) { T = END - 0.05; playing = false; } }
+  if (target !== null) { const k = REDUCED ? 1 : 1 - Math.exp(-d * 5.5); T += (target - T) * k; if (Math.abs(target - T) < 0.01) { T = target; target = null; } }
+  const speed = d ? Math.abs(T - lastT) / d : 0; lastT = T;
+  const want = REDUCED ? 0 : Math.min(9, speed * 1.1); smear += (want - smear) * (1 - Math.exp(-d * (want > smear ? 9 : 3)));
+  draw(); words();
+  if (playing || target !== null || smear > 0.01 || drag) requestAnimationFrame(tick); else { smear = 0; draw(); live = false; }
+}
+function glide(t) { playing = false; target = Math.max(0, Math.min(END - 0.05, t)); kick(); }
+$("#pp").onclick = () => { target = null; if (!playing && T >= END - 0.1) T = 0; playing = !playing; words(); kick(); };
+$("#line input").addEventListener("input", (e) => glide((e.target.value / 1000) * END));
+let drag = null;
+cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, t: T }; cv.setPointerCapture(e.pointerId); playing = false; kick(); });
+cv.addEventListener("pointermove", (e) => { if (drag) { target = Math.max(0, Math.min(END - 0.05, drag.t + ((e.clientX - drag.x) / vw) * -26)); kick(); } });
+for (const n of ["pointerup", "pointercancel"]) cv.addEventListener(n, () => (drag = null));
+addEventListener("wheel", (e) => { if ($("dialog").open) return; glide((target ?? T) + (e.deltaY + e.deltaX) * 0.012); }, { passive: true });
+addEventListener("keydown", (e) => {
+  if ($("dialog").open || e.target.matches("input,button,a")) return;
+  if (e.key === " ") { e.preventDefault(); $("#pp").click(); }
+  const i = cuts.indexOf(at(target ?? T)), n = { ArrowRight: i + 1, ArrowLeft: i - 1 }[e.key];
+  if (n !== undefined && cuts[n]) glide(cuts[n].from + 0.9);
+});
+addEventListener("resize", size); size();
+document.fonts.ready.then(size);
+// Open mid-fall and rewind into the handstand.
+if (!REDUCED) { T = lastT = 7.5; setTimeout(() => glide(0), 500); }
+</script>
+</body>
+</html>
